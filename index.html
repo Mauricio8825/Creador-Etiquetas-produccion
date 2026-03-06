@@ -1,0 +1,396 @@
+<!DOCTYPE html> 
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Etiquetas Montilla - Lote (REV 4)</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+
+<style>
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 10px;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #ffffff;
+    color: #000000;
+    font-weight: bold;
+  }
+
+  .panel {
+    margin-bottom: 10px;
+    padding: 10px;
+    border: 1px solid #777;
+    border-radius: 4px;
+    max-width: 6in;
+    background: #f4f4f4;
+  }
+  .panel h2 { margin: 0 0 8px 0; font-size: 14pt; }
+  .panel textarea {
+    width: 100%;
+    height: 140px;
+    font-size: 10pt;
+    font-family: Consolas, monospace;
+  }
+  .panel button {
+    margin-top: 6px;
+    padding: 4px 10px;
+    font-size: 10pt;
+    cursor: pointer;
+  }
+  .panel p { font-size: 9pt; margin: 4px 0; }
+
+  #contenedorEtiquetas { margin-top: 10px; }
+
+  .etiqueta {
+    width: 6in;
+    height: 4in;
+    border: 2px solid #000;
+    padding: 0.15in 0.25in;
+    position: relative;
+    background: #ffffff;
+    page-break-after: always;
+  }
+
+  .fila { width:100%; display:flex; align-items:center; }
+
+  .logo {
+    width: 1.6in;
+    height: 0.9in;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:#ffffff;
+  }
+  .logo img {
+    max-height:90%;
+    max-width:90%;
+  }
+
+  .titulos {
+    flex:1;
+    text-align:center;
+    margin-left:0.1in;
+  }
+  .titulos .empresa {
+    font-family:"Arial Black", Arial, sans-serif;
+    font-size:18pt;
+    line-height:1;
+    white-space:nowrap;
+  }
+  .titulos .sub {
+    font-family:"Arial Black", Arial, sans-serif;
+    font-size:11pt;
+    letter-spacing:1px;
+    margin-top:2px;
+  }
+
+  .qr-box {
+    width: 1.2in;
+    height: 1.2in;
+    margin-left:0.1in;
+    background:transparent;
+  }
+  .qr { width:100%; height:100%; }
+
+  .linea { border-top:1px solid #000; margin:0.05in 0; }
+
+  .texto-grande {
+    font-family:"Arial Black", Arial, sans-serif;
+    font-size:18pt;
+    text-align:center;
+  }
+
+  .bloque {
+    border:1px solid #000;
+    padding:0.03in 0.08in;
+    margin-top:0.04in;
+    font-size:10pt;
+  }
+
+  .fila-datos {
+    display:flex;
+    justify-content:space-between;
+    margin-top:0.04in;
+    font-size:10pt;
+  }
+
+  .label { font-weight:bold; }
+
+  /* Medida + Cantidad en una fila */
+  .fila-medida {
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    margin-top:0.06in;
+    font-family:"Arial Black", Arial, sans-serif;
+    font-size:14pt;
+  }
+
+  .barcode-box {
+    position:absolute;
+    left:0.25in;
+    right:0.25in;
+    bottom:0.1in;
+    height:0.7in;
+    background:#ffffff;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+  }
+  .barcode {
+    width:95%;
+    height:0.6in;
+  }
+
+  @page { size:6in 4in; margin:0; }
+  @media print {
+    body { margin:0; padding:0; }
+    .panel { display:none; }
+    #contenedorEtiquetas { margin:0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="panel">
+  <h2>Lista de items (lote) - REV 4</h2>
+  <p>
+    Orden = tus columnas de Excel:<br>
+    <b>Area | Cantidad | Pedido | Cliente | Descripcion | Folio | Medida | Atado | TotalAtados | Etiquetas (opcional)</b><br>
+    Puedes pegar directo desde Excel (TAB) o usar <code>|</code> como separador.
+  </p>
+  <textarea id="textoLista" placeholder="Soldadura	80	185-25	CESSNA	Rejilla Irving	16525-30.00	30X2	1	5	1"></textarea>
+  <button id="btnGenerar">Generar etiquetas</button>
+</div>
+
+<div id="contenedorEtiquetas"></div>
+
+<template id="tplEtiqueta">
+  <div class="etiqueta">
+    <div class="fila">
+      <div class="logo">
+        <img src="LOGO_MONTILLA.png" alt="Logo Montilla">
+      </div>
+      <div class="titulos">
+        <div class="empresa">Industrias Montilla</div>
+        <div class="sub">MATERIAL EN PROCESO</div>
+      </div>
+      <div class="qr-box">
+        <div class="qr"></div>
+      </div>
+    </div>
+
+    <div class="linea"></div>
+
+    <div class="texto-grande campo-cliente"></div>
+
+    <div class="fila-datos">
+      <div><span class="label">Pedido:</span> <span class="campo-pedido"></span></div>
+      <div style="text-align:right; flex:1;">
+        <span class="campo-folio"></span>
+      </div>
+    </div>
+
+    <div class="bloque">
+      <span class="label">Área:</span>
+      <span class="campo-area"></span>
+    </div>
+
+    <div class="bloque">
+      <span class="label">Descripción:</span>
+      <span class="campo-descripcion"></span>
+    </div>
+
+    <div class="bloque fila-datos">
+      <div><span class="label">Cantidad:</span> <span class="campo-cantidad"></span></div>
+      <div><span class="campo-atadototal"></span></div>
+    </div>
+
+    <!-- Medida + Cantidad alineadas -->
+    <div class="fila-medida">
+      <div>
+        Medida: <span class="campo-medida"></span>
+      </div>
+      <div>
+        Cant.: <span class="campo-cantidad-grande"></span>
+      </div>
+    </div>
+
+    <div class="barcode-box">
+      <svg class="barcode" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </div>
+</template>
+
+<script>
+  // Cache de elementos
+  const textareaLista = document.getElementById('textoLista');
+  const btnGenerar = document.getElementById('btnGenerar');
+  const contenedorEtiquetas = document.getElementById('contenedorEtiquetas');
+  const tplEtiqueta = document.getElementById('tplEtiqueta');
+  const STORAGE_KEY = 'ultimo_lote_rev4';
+
+  // Al cargar: recuperar último lote guardado
+  (function initLoteGuardado() {
+    try {
+      const ultimo = localStorage.getItem(STORAGE_KEY) || '';
+      if (ultimo) {
+        textareaLista.value = ultimo;
+      }
+    } catch (err) {
+      console.warn('No se pudo leer localStorage:', err);
+    }
+  })();
+
+  function parsearLinea(linea) {
+    const l = linea.trim();
+    if (!l) return null;
+
+    // Acepta texto con | o pegado directo desde Excel (TAB)
+    let partes;
+    if (l.includes('|')) {
+      partes = l.split('|');
+    } else {
+      partes = l.split(/\t+/);
+    }
+
+    // Recortar espacios de cada campo
+    partes = partes.map(p => p.trim());
+
+    if (partes.length < 9) {
+      return null;
+    }
+
+    const [
+      area,         // 0
+      cantidad,     // 1
+      pedido,       // 2
+      cliente,      // 3
+      descripcion,  // 4
+      folio,        // 5
+      medida,       // 6
+      atado,        // 7
+      totalAtados,  // 8
+      copiasStr     // 9 (opcional)
+    ] = partes;
+
+    const copias = Math.max(1, Number.parseInt(copiasStr, 10) || 1);
+    const atadoTotal = (atado && totalAtados) ? `${atado}/${totalAtados}` : (atado || "");
+
+    // Pedido|Descripcion|Cantidad|Atado/Total|Medida|Folio
+    const cadena = [
+      pedido || "",
+      descripcion || "",
+      cantidad || "",
+      atadoTotal || "",
+      medida || "",
+      folio || ""
+    ].join("|");
+
+    return {
+      area,
+      cantidad,
+      pedido,
+      cliente,
+      descripcion,
+      folio,
+      medida,
+      atadoTotal,
+      copias,
+      cadena
+    };
+  }
+
+  function crearEtiqueta(datos) {
+    const {
+      area,
+      cantidad,
+      pedido,
+      cliente,
+      descripcion,
+      folio,
+      medida,
+      atadoTotal,
+      cadena
+    } = datos;
+
+    const nodo = tplEtiqueta.content.firstElementChild.cloneNode(true);
+
+    nodo.querySelector(".campo-cliente").textContent         = (cliente || "").toUpperCase();
+    nodo.querySelector(".campo-area").textContent            = (area || "").toUpperCase();
+    nodo.querySelector(".campo-pedido").textContent          = pedido || "";
+    nodo.querySelector(".campo-folio").textContent           = folio || "";
+    nodo.querySelector(".campo-descripcion").textContent     = descripcion || "";
+    nodo.querySelector(".campo-cantidad").textContent        = cantidad || "";
+    nodo.querySelector(".campo-cantidad-grande").textContent = cantidad || "";
+    nodo.querySelector(".campo-atadototal").textContent      = atadoTotal || "";
+    nodo.querySelector(".campo-medida").textContent          = medida || "";
+
+    // QR
+    const qrDiv = nodo.querySelector(".qr");
+    qrDiv.innerHTML = "";
+    if (cadena) {
+      new QRCode(qrDiv, {
+        text: cadena,
+        width:  qrDiv.clientWidth  || 120,
+        height: qrDiv.clientHeight || 120,
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    // Código de barras
+    const svg = nodo.querySelector(".barcode");
+    svg.innerHTML = "";
+    if (cadena) {
+      JsBarcode(svg, cadena, {
+        format: "CODE128",
+        displayValue: false,
+        margin: 0
+      });
+    }
+
+    return nodo;
+  }
+
+  function generarEtiquetasDesdeLista() {
+    const texto = textareaLista.value.trim();
+    contenedorEtiquetas.innerHTML = "";
+    if (!texto) return;
+
+    const lineas = texto.split(/\r?\n/);
+
+    lineas.forEach((linea, idx) => {
+      const datos = parsearLinea(linea);
+      if (!datos) {
+        console.warn("Línea " + (idx + 1) + " incompleta o inválida:", linea);
+        return;
+      }
+
+      for (let i = 0; i < datos.copias; i++) {
+        const nodo = crearEtiqueta(datos);
+        contenedorEtiquetas.appendChild(nodo);
+      }
+    });
+  }
+
+  btnGenerar.addEventListener('click', (e) => {
+    e.preventDefault();
+
+    // Guardar último lote capturado
+    try {
+      localStorage.setItem(STORAGE_KEY, textareaLista.value);
+    } catch (err) {
+      console.warn('No se pudo guardar en localStorage:', err);
+    }
+
+    // Generar y mandar directo a impresión
+    generarEtiquetasDesdeLista();
+    window.print();
+  });
+</script>
+
+</body>
+</html>
